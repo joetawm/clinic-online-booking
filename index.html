@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic Booking</title>
+
+<style>
+body {font-family:Arial;padding:20px;background:#f4f6f8;}
+.container{max-width:500px;margin:auto;background:white;padding:25px;border-radius:12px;}
+input,select,button{width:100%;padding:12px;margin-top:10px;}
+.slot{padding:10px;margin:5px;display:inline-block;border-radius:6px;cursor:pointer;background:#e9f2ff;}
+.slot.selected{background:#28a745;color:white;}
+.slot.taken{background:#dc3545;color:white;cursor:not-allowed;}
+.success{text-align:center;color:green;margin-top:15px;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>Cardiology Appointment Booking</h2>
+
+<form id="bookingForm" action="https://formspree.io/f/xjgelqlw" method="POST">
+
+<input name="Full Name" required placeholder="Full Name">
+<input name="Phone" required placeholder="Phone Number">
+<input name="Age" required type="number" placeholder="Age">
+
+<select name="Reason">
+<option>Consultation</option>
+<option>Follow-up</option>
+<option>ECG</option>
+<option>Heart Pain</option>
+</select>
+
+<label>Select Date</label>
+<input type="date" id="date" name="Date" required>
+
+<input type="hidden" name="Time" id="timeInput">
+
+<h3>Choose Time</h3>
+<div id="slots"></div>
+
+<button type="submit">Book Appointment</button>
+
+</form>
+
+<div class="success" id="msg"></div>
+
+</div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD8gO_CBRHMZhuGWI0x8lSUHJqo88YtWGI",
+  authDomain: "doctor-booking-c6b39.firebaseapp.com",
+  projectId: "doctor-booking-c6b39",
+  storageBucket: "doctor-booking-c6b39.firebasestorage.app",
+  messagingSenderId: "346236847019",
+  appId: "1:346236847019:web:4cf457bc7c4bf5e53d48ee"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let selectedTime = "";
+let takenSlots = [];
+
+document.getElementById("date").addEventListener("change", loadSlots);
+
+async function loadSlots() {
+    const date = document.getElementById("date").value;
+    const container = document.getElementById("slots");
+    container.innerHTML = "";
+    takenSlots = [];
+
+    const querySnapshot = await getDocs(collection(db, "bookings"));
+    querySnapshot.forEach(doc => {
+        const data = doc.data();
+        if(data.date === date) takenSlots.push(data.time);
+    });
+
+    for(let hour=12; hour<24; hour++){
+        let time = hour+":00";
+        let div=document.createElement("div");
+        div.className="slot";
+        div.innerText=time;
+
+        if(takenSlots.includes(time)){
+            div.classList.add("taken");
+        } else {
+            div.onclick=()=>{
+                selectedTime=time;
+                document.getElementById("timeInput").value=time;
+                document.querySelectorAll(".slot").forEach(s=>s.classList.remove("selected"));
+                div.classList.add("selected");
+            }
+        }
+
+        container.appendChild(div);
+    }
+}
+
+document.getElementById("bookingForm").addEventListener("submit", async function(e){
+    const date=document.getElementById("date").value;
+
+    if(!selectedTime){
+        alert("Select a time");
+        e.preventDefault();
+        return;
+    }
+
+    await addDoc(collection(db,"bookings"),{
+        date: date,
+        time: selectedTime
+    });
+
+    document.getElementById("msg").innerText="✅ Booking Successful!";
+});
+
+</script>
+
+</body>
+</html>
